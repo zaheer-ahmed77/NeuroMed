@@ -1,7 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { Mail, Lock, User, Eye, EyeOff, Loader2, AlertCircle, CheckCircle2, Zap, Shield, Brain, Activity, KeyRound, ArrowLeft } from 'lucide-react';
-import { useClerk } from '@clerk/react';
-import { useSignIn, useSignUp } from '@clerk/react/legacy';
+import { useClerk, useSignIn, useSignUp } from '@clerk/react';
 import { AuthContext } from '../context/AuthContext';
 
 /* ── NeuroMed Logo ── */
@@ -95,55 +94,77 @@ const AuthForm = ({ onLogin }) => {
     setIsLoading(true);
 
     try {
-      const targetSignIn = (typeof clerk.client?.signIn?.create === 'function' ? clerk.client.signIn : null)
-        || (typeof signIn?.create === 'function' ? signIn : null)
-        || (typeof window.Clerk?.client?.signIn?.create === 'function' ? window.Clerk.client.signIn : null)
-        || clerk.client?.signIn
-        || signIn;
+      const candidates = [
+        clerk?.client?.signIn,
+        signIn,
+        window.Clerk?.client?.signIn,
+      ].filter(Boolean);
 
-      if (!targetSignIn) {
+      if (candidates.length === 0) {
         throw new Error('Authentication service is still initializing. Please wait a moment.');
       }
 
-      // Check modern future API first
-      if (typeof targetSignIn?.resetPasswordEmailCode?.sendCode === 'function') {
-        if (!targetSignIn.status || targetSignIn.status === 'needs_identifier') {
-          await targetSignIn.create({ identifier: cleanEmail });
+      let codeSent = false;
+      let lastErr = null;
+
+      for (const target of candidates) {
+        // Modern Future API
+        if (typeof target?.resetPasswordEmailCode?.sendCode === 'function') {
+          try {
+            if (!target.status || target.status === 'needs_identifier') {
+              if (typeof target.create === 'function') {
+                await target.create({ identifier: cleanEmail });
+              }
+            }
+            const { error: sendErr } = await target.resetPasswordEmailCode.sendCode();
+            if (!sendErr) {
+              codeSent = true;
+              break;
+            } else {
+              lastErr = sendErr;
+            }
+          } catch (e) {
+            lastErr = e;
+          }
         }
-        const { error: sendErr } = await targetSignIn.resetPasswordEmailCode.sendCode();
-        if (sendErr) {
-          const msg = sendErr.errors?.[0]?.longMessage || sendErr.errors?.[0]?.message || sendErr.message || 'Failed to send reset code.';
-          setError(msg);
-          return;
+
+        // Classic prepareFirstFactor on resend
+        if (isResend && target?.status === 'needs_first_factor' && target?.supportedFirstFactors) {
+          const factor = target.supportedFirstFactors.find(f => f.strategy === 'reset_password_email_code');
+          if (factor && typeof target.prepareFirstFactor === 'function') {
+            try {
+              await target.prepareFirstFactor({
+                strategy: 'reset_password_email_code',
+                emailAddressId: factor.emailAddressId,
+              });
+              codeSent = true;
+              break;
+            } catch (e) {
+              lastErr = e;
+            }
+          }
         }
-        setEmail(cleanEmail);
-        setIsResetting(true);
-        setResetStep('code');
-        setSuccess(`A 6-digit verification code has been sent to ${cleanEmail}`);
+
+        // Classic create with strategy
+        if (typeof target?.create === 'function') {
+          try {
+            await target.create({
+              strategy: 'reset_password_email_code',
+              identifier: cleanEmail,
+            });
+            codeSent = true;
+            break;
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+      }
+
+      if (!codeSent) {
+        const msg = lastErr?.errors?.[0]?.longMessage || lastErr?.errors?.[0]?.message || lastErr?.message || 'Failed to send reset code. Please check your email.';
+        setError(msg);
         return;
       }
-
-      // If resending and factor is already prepared on this sign-in attempt
-      if (isResend && targetSignIn.status === 'needs_first_factor' && targetSignIn.supportedFirstFactors) {
-        const factor = targetSignIn.supportedFirstFactors.find(
-          f => f.strategy === 'reset_password_email_code'
-        );
-        if (factor && typeof targetSignIn.prepareFirstFactor === 'function') {
-          await targetSignIn.prepareFirstFactor({
-            strategy: 'reset_password_email_code',
-            emailAddressId: factor.emailAddressId,
-          });
-          setSuccess(`A new 6-digit verification code has been sent to ${cleanEmail}`);
-          setIsResetting(true);
-          setResetStep('code');
-          return;
-        }
-      }
-
-      await targetSignIn.create({
-        strategy: 'reset_password_email_code',
-        identifier: cleanEmail,
-      });
 
       setEmail(cleanEmail);
       setIsResetting(true);
@@ -187,82 +208,110 @@ const AuthForm = ({ onLogin }) => {
     setIsLoading(true);
 
     try {
-      const targetSignIn = (typeof clerk.client?.signIn?.attemptFirstFactor === 'function' ? clerk.client.signIn : null)
-        || (typeof signIn?.attemptFirstFactor === 'function' ? signIn : null)
-        || (typeof window.Clerk?.client?.signIn?.attemptFirstFactor === 'function' ? window.Clerk.client.signIn : null)
-        || clerk.client?.signIn
-        || signIn;
+      const candidates = [
+        clerk?.client?.signIn,
+        signIn,
+        window.Clerk?.client?.signIn,
+      ].filter(Boolean);
 
-      const activeSetActive = clerk.setActive || setActiveSignIn || (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
+      const activeSetActive = clerk?.setActive || setActiveSignIn || (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
 
-      if (!targetSignIn) {
+      if (candidates.length === 0) {
         throw new Error('Authentication service is still initializing. Please wait a moment.');
       }
 
-      // Check modern future API first
-      if (typeof targetSignIn?.resetPasswordEmailCode?.verifyCode === 'function') {
-        const { error: vErr } = await targetSignIn.resetPasswordEmailCode.verifyCode({ code: cleanCode });
-        if (vErr) {
-          const msg = vErr.errors?.[0]?.longMessage || vErr.errors?.[0]?.message || vErr.message || 'Invalid verification code.';
-          setError(msg);
-          return;
-        }
+      let sessionCreated = null;
+      let handled = false;
+      let lastError = null;
 
-        const { error: pErr } = await targetSignIn.resetPasswordEmailCode.submitPassword({ password: newPassword });
-        if (pErr) {
-          const msg = pErr.errors?.[0]?.longMessage || pErr.errors?.[0]?.message || pErr.message || 'Failed to set password.';
-          setError(msg);
-          return;
-        }
+      // Method A: Modern Future API (resetPasswordEmailCode)
+      for (const target of candidates) {
+        if (typeof target?.resetPasswordEmailCode?.verifyCode === 'function') {
+          try {
+            const { error: vErr } = await target.resetPasswordEmailCode.verifyCode({ code: cleanCode });
+            if (vErr) {
+              lastError = vErr;
+              continue;
+            }
 
-        setSuccess('Password reset successfully! Logging you in...');
-        setTimeout(() => {
-          if (onLogin) onLogin();
-        }, 600);
+            const { error: pErr } = await target.resetPasswordEmailCode.submitPassword({ password: newPassword });
+            if (pErr) {
+              lastError = pErr;
+              continue;
+            }
+
+            if (typeof target.finalize === 'function') {
+              const fin = await target.finalize();
+              sessionCreated = fin?.createdSessionId || target.createdSessionId;
+            } else {
+              sessionCreated = target.createdSessionId;
+            }
+            handled = true;
+            break;
+          } catch (mErr) {
+            console.warn('Modern reset failed, trying fallback:', mErr);
+            lastError = mErr;
+          }
+        }
+      }
+
+      // Method B: Classic API (attemptFirstFactor)
+      if (!handled) {
+        for (const target of candidates) {
+          if (typeof target?.attemptFirstFactor === 'function') {
+            try {
+              let result;
+              try {
+                result = await target.attemptFirstFactor({
+                  strategy: 'reset_password_email_code',
+                  code: cleanCode,
+                  password: newPassword,
+                });
+              } catch (firstErr) {
+                console.warn('Attempt with password threw error, retrying code-only verification:', firstErr);
+                result = await target.attemptFirstFactor({
+                  strategy: 'reset_password_email_code',
+                  code: cleanCode,
+                });
+              }
+
+              if (result && result.status === 'needs_new_password' && typeof target.resetPassword === 'function') {
+                result = await target.resetPassword({ password: newPassword });
+              }
+
+              if (result && (result.status === 'complete' || result.createdSessionId)) {
+                sessionCreated = result.createdSessionId;
+                handled = true;
+                break;
+              } else if (result?.status) {
+                lastError = new Error(`Reset status: ${result.status}`);
+              }
+            } catch (cErr) {
+              console.warn('Classic attemptFirstFactor threw:', cErr);
+              lastError = cErr;
+            }
+          }
+        }
+      }
+
+      if (!handled && !sessionCreated) {
+        const msg = lastError?.errors?.[0]?.longMessage || lastError?.errors?.[0]?.message || lastError?.message || 'Password reset could not complete. Please check the code or try again.';
+        setError(msg);
         return;
       }
 
-      // Classic / Legacy API with attemptFirstFactor
-      if (typeof targetSignIn.attemptFirstFactor !== 'function') {
-        throw new Error('Password reset function is not available on this client.');
-      }
-
-      let result;
-      // 1. Attempt first factor verification
-      try {
-        result = await targetSignIn.attemptFirstFactor({
-          strategy: 'reset_password_email_code',
-          code: cleanCode,
-          password: newPassword,
-        });
-      } catch (firstErr) {
-        console.warn('Attempt with password threw error, retrying code-only verification:', firstErr);
-        result = await targetSignIn.attemptFirstFactor({
-          strategy: 'reset_password_email_code',
-          code: cleanCode,
-        });
-      }
-
-      // 2. If status is needs_new_password, call resetPassword to finalize password update!
-      if (result && result.status === 'needs_new_password' && typeof targetSignIn.resetPassword === 'function') {
-        result = await targetSignIn.resetPassword({
-          password: newPassword,
-        });
-      }
-
-      if (result && result.status === 'complete') {
-        if (activeSetActive && result.createdSessionId) {
-          await activeSetActive({ session: result.createdSessionId });
+      if (sessionCreated && activeSetActive) {
+        try {
+          await activeSetActive({ session: sessionCreated });
+        } catch (sErr) {
+          console.warn('setActive session warning:', sErr);
         }
-        setSuccess('Password reset successfully! Logging you in...');
-        setTimeout(() => {
-          if (onLogin) onLogin();
-        }, 600);
-      } else {
-        const status = result?.status || 'unknown';
-        console.warn('Reset result incomplete status:', status, result);
-        setError(`Password reset could not complete (status: ${status}). Please verify the code or try again.`);
       }
+
+      setSuccess('Password reset successfully! Logging you in...');
+      setTimeout(() => {
+        if (onLogin) onLogin();
+      }, 600);
     } catch (err) {
       console.error('Reset error:', err);
       const msg = err.errors?.[0]?.longMessage || err.errors?.[0]?.message || err.message || 'Failed to reset password. Please check the code.';
@@ -279,60 +328,122 @@ const AuthForm = ({ onLogin }) => {
     setIsLoading(true);
 
     try {
-      // Gracefully resolve active Clerk auth client (from hooks or window.Clerk fallback)
-      let activeSignUp = signUp || window.Clerk?.client?.signUp;
-      let activeSignIn = signIn || window.Clerk?.client?.signIn;
-      let activeSetActive = (isLogin ? setActiveSignIn : setActiveSignUp) || 
+      const activeSetActive = (isLogin ? setActiveSignIn : setActiveSignUp) || 
+                            clerk?.setActive ||
                             (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
 
-      if (isLogin && !activeSignIn) {
-        for (let i = 0; i < 25; i++) {
-          await new Promise(r => setTimeout(r, 150));
-          activeSignIn = signIn || window.Clerk?.client?.signIn;
-          activeSetActive = setActiveSignIn || (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
-          if (activeSignIn) break;
-        }
-      } else if (!isLogin && !activeSignUp) {
-        for (let i = 0; i < 25; i++) {
-          await new Promise(r => setTimeout(r, 150));
-          activeSignUp = signUp || window.Clerk?.client?.signUp;
-          activeSetActive = setActiveSignUp || (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
-          if (activeSignUp) break;
-        }
-      }
-
       if (isLogin) {
-        if (!activeSignIn) {
+        const candidates = [
+          clerk?.client?.signIn,
+          signIn,
+          window.Clerk?.client?.signIn,
+        ].filter(Boolean);
+
+        if (candidates.length === 0) {
+          for (let i = 0; i < 20; i++) {
+            await new Promise(r => setTimeout(r, 150));
+            if (clerk?.client?.signIn || signIn || window.Clerk?.client?.signIn) break;
+          }
+        }
+
+        const resolvedCandidates = [
+          clerk?.client?.signIn,
+          signIn,
+          window.Clerk?.client?.signIn,
+        ].filter(Boolean);
+
+        if (resolvedCandidates.length === 0) {
           throw new Error('Authentication service is still initializing. Please wait a moment and try again.');
         }
 
-        const result = await activeSignIn.create({
-          identifier: email.trim(),
-          password: password,
-        });
+        let loginSuccess = false;
+        let createdSession = null;
+        let authError = null;
 
-        if (result.status === 'complete') {
-          if (activeSetActive && result.createdSessionId) {
-            await activeSetActive({ session: result.createdSessionId });
+        for (const target of resolvedCandidates) {
+          // Method 1: Modern password method if available
+          if (typeof target?.password === 'function') {
+            try {
+              const pResult = await target.password({
+                identifier: email.trim(),
+                password: password,
+              });
+              if (pResult?.error) {
+                authError = pResult.error;
+                continue;
+              }
+              if (typeof target.finalize === 'function') {
+                const fin = await target.finalize();
+                createdSession = fin?.createdSessionId || target.createdSessionId;
+              } else {
+                createdSession = target.createdSessionId;
+              }
+              loginSuccess = true;
+              break;
+            } catch (pErr) {
+              authError = pErr;
+            }
+          }
+
+          // Method 2: Classic create method
+          if (typeof target?.create === 'function') {
+            try {
+              const result = await target.create({
+                identifier: email.trim(),
+                password: password,
+              });
+
+              if (result?.status === 'complete' || result?.createdSessionId) {
+                createdSession = result.createdSessionId;
+                loginSuccess = true;
+                break;
+              }
+
+              if (result?.status === 'needs_first_factor') {
+                const attemptFunc = (typeof target.attemptFirstFactor === 'function' && target.attemptFirstFactor.bind(target))
+                  || (typeof result.attemptFirstFactor === 'function' && result.attemptFirstFactor.bind(result));
+
+                if (attemptFunc) {
+                  const factorResult = await attemptFunc({
+                    strategy: 'password',
+                    password: password,
+                  });
+                  if (factorResult?.status === 'complete' || factorResult?.createdSessionId) {
+                    createdSession = factorResult.createdSessionId;
+                    loginSuccess = true;
+                    break;
+                  }
+                }
+              }
+            } catch (cErr) {
+              authError = cErr;
+            }
+          }
+        }
+
+        if (loginSuccess) {
+          if (activeSetActive && createdSession) {
+            try {
+              await activeSetActive({ session: createdSession });
+            } catch (sErr) {
+              console.warn('setActive error:', sErr);
+            }
           }
           if (onLogin) onLogin();
-        } else if (result.status === 'needs_first_factor') {
-          const factorResult = await activeSignIn.attemptFirstFactor({
-            strategy: 'password',
-            password: password,
-          });
-          if (factorResult.status === 'complete') {
-            if (activeSetActive && factorResult.createdSessionId) {
-              await activeSetActive({ session: factorResult.createdSessionId });
-            }
-            if (onLogin) onLogin();
-          } else {
-            setError('Sign in could not be completed. Please check your credentials.');
-          }
         } else {
-          setError('Sign in incomplete. Please check your credentials.');
+          const msg = authError?.errors?.[0]?.longMessage || authError?.errors?.[0]?.message || authError?.message || 'Invalid email or password. Please check your credentials.';
+          setError(msg);
         }
       } else {
+        let activeSignUp = signUp || clerk?.client?.signUp || window.Clerk?.client?.signUp;
+        if (!activeSignUp) {
+          for (let i = 0; i < 20; i++) {
+            await new Promise(r => setTimeout(r, 150));
+            activeSignUp = signUp || clerk?.client?.signUp || window.Clerk?.client?.signUp;
+            if (activeSignUp) break;
+          }
+        }
+
         if (!activeSignUp) {
           throw new Error('Authentication service is still initializing. Please wait a moment and try again.');
         }
@@ -348,17 +459,19 @@ const AuthForm = ({ onLogin }) => {
           password: password,
         });
 
-        if (result.status === 'complete') {
+        if (result?.status === 'complete' || result?.createdSessionId) {
           if (activeSetActive && result.createdSessionId) {
             await activeSetActive({ session: result.createdSessionId });
           }
           if (onLogin) onLogin();
         } else {
-          // Prepare email verification safely on created result, activeSignUp, or window.Clerk
+          // Prepare email verification safely
           if (typeof result?.prepareEmailAddressVerification === 'function') {
             await result.prepareEmailAddressVerification({ strategy: 'email_code' });
           } else if (typeof activeSignUp?.prepareEmailAddressVerification === 'function') {
             await activeSignUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+          } else if (typeof activeSignUp?.verifications?.sendEmailCode === 'function') {
+            await activeSignUp.verifications.sendEmailCode();
           } else if (typeof window.Clerk?.client?.signUp?.prepareEmailAddressVerification === 'function') {
             await window.Clerk.client.signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
           }
@@ -382,15 +495,23 @@ const AuthForm = ({ onLogin }) => {
     setIsLoading(true);
 
     try {
-      let activeSignUp = signUp || window.Clerk?.client?.signUp;
-      let activeSetActive = setActiveSignUp || (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
+      let activeSignUp = signUp || clerk?.client?.signUp || window.Clerk?.client?.signUp;
+      let activeSetActive = setActiveSignUp || clerk?.setActive || (window.Clerk?.setActive ? window.Clerk.setActive.bind(window.Clerk) : null);
 
       if (!activeSignUp) {
         throw new Error('Authentication service is still initializing. Please wait a moment.');
       }
 
-      let completeSignUp;
-      if (typeof window.Clerk?.client?.signUp?.attemptEmailAddressVerification === 'function') {
+      let completeSignUp = null;
+      if (typeof activeSignUp?.verifications?.verifyEmailCode === 'function') {
+        const vRes = await activeSignUp.verifications.verifyEmailCode({ code: verificationCode.trim() });
+        if (!vRes?.error) {
+          if (typeof activeSignUp.finalize === 'function') {
+            await activeSignUp.finalize();
+          }
+          completeSignUp = activeSignUp;
+        }
+      } else if (typeof window.Clerk?.client?.signUp?.attemptEmailAddressVerification === 'function') {
         completeSignUp = await window.Clerk.client.signUp.attemptEmailAddressVerification({
           code: verificationCode.trim(),
         });
@@ -400,7 +521,7 @@ const AuthForm = ({ onLogin }) => {
         });
       }
 
-      if (completeSignUp && completeSignUp.status === 'complete') {
+      if (completeSignUp && (completeSignUp.status === 'complete' || completeSignUp.createdSessionId)) {
         if (activeSetActive && completeSignUp.createdSessionId) {
           await activeSetActive({ session: completeSignUp.createdSessionId });
         }

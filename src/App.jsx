@@ -13,6 +13,7 @@ function AppContent() {
   const [currentRoute, setCurrentRoute] = useState(() => {
     const hash = window.location.hash.replace('#', '');
     if (hash === 'about' || hash === 'services') return hash;
+    if (localStorage.getItem('token')) return 'dashboard';
     return 'home';
   });
 
