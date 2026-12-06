@@ -621,20 +621,20 @@ const UploadArea = ({ onAnalysisComplete }) => {
 
       {/* ────── RESULT STATE ────── */}
       {uploadState === 'result' && prediction && (
-        <div style={{ width: '100%', maxWidth: 900, display: 'flex', flexDirection: 'column', gap: 24, padding: '0 10px' }}>
+        <div className="ua-result-wrapper" style={{ width: '100%', maxWidth: 900, display: 'flex', flexDirection: 'column', gap: 24, padding: '0 10px' }}>
 
           {/* Result Header */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
+          <div className="ua-result-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--border)', paddingBottom: 16 }}>
             <div>
               <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#3B82F6', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: 4 }}>
                 Analysis / {prediction.id || 'NM-UNKNOWN'}
               </div>
-              <h2 style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>Analysis Results</h2>
+              <h2 className="ua-result-title" style={{ fontSize: '1.8rem', fontWeight: 900, color: 'var(--text-primary)', margin: 0 }}>Analysis Results</h2>
               <div style={{ fontSize: '0.85rem', color: '#64748B', marginTop: 4 }}>
                 {new Date().toLocaleString()} · {prediction.patient_name || 'Unknown Patient'}
               </div>
             </div>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <div className="ua-result-actions" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
               <span className="badge badge-success" style={{ padding: '6px 12px', fontSize: '0.85rem' }}>
                 <CheckCircle2 size={14} /> Completed
               </span>
@@ -654,7 +654,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
           </div>
 
           {/* Main Prediction Landscape Card */}
-          <div style={{ 
+          <div className="ua-prediction-card" style={{ 
             display: 'flex', 
             background: 'var(--bg-surface)', 
             border: '1px solid var(--border)', 
@@ -665,7 +665,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
             flexWrap: 'wrap'
           }}>
             {/* Left: Model Prediction */}
-            <div style={{ flex: '1 1 200px', borderRight: '1px solid var(--border)', paddingRight: 24 }}>
+            <div className="ua-prediction-col" style={{ flex: '1 1 200px', borderRight: '1px solid var(--border)', paddingRight: 24 }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', marginBottom: 8 }}>MODEL PREDICTION</div>
               <div style={{ fontSize: '2rem', fontWeight: 900, color: getTumorColor(prediction.prediction), lineHeight: 1.2, marginBottom: 4 }}>
                 {prediction.prediction}
@@ -674,7 +674,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
             </div>
 
             {/* Middle: Confidence Score */}
-            <div style={{ flex: '1 1 250px', borderRight: '1px solid var(--border)', paddingRight: 24 }}>
+            <div className="ua-prediction-col" style={{ flex: '1 1 250px', borderRight: '1px solid var(--border)', paddingRight: 24 }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', marginBottom: 8 }}>CONFIDENCE SCORE</div>
               <div style={{ fontSize: '2.5rem', fontWeight: 800, color: getConfidenceColor(prediction.confidence), lineHeight: 1, marginBottom: 12 }}>
                 {(prediction.confidence * 100).toFixed(1)}%
@@ -686,7 +686,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
             </div>
 
             {/* Right: Class Probabilities */}
-            <div style={{ flex: '1 1 250px' }}>
+            <div className="ua-prediction-col-last" style={{ flex: '1 1 250px' }}>
               <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748B', letterSpacing: '0.5px', marginBottom: 12 }}>CLASS PROBABILITIES</div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {prediction.probabilities && Object.entries(prediction.probabilities).map(([cls, prob]) => {
@@ -694,7 +694,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
                   const isTop = cls === prediction.prediction;
                   return (
                     <div key={cls} style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: '0.85rem' }}>
-                      <div style={{ width: 90, fontWeight: isTop ? 700 : 500, color: isTop ? 'var(--text-primary)' : '#64748B' }}>{cls}</div>
+                      <div className="ua-prob-label" style={{ width: 90, fontWeight: isTop ? 700 : 500, color: isTop ? 'var(--text-primary)' : '#64748B' }}>{cls}</div>
                       <div style={{ flex: 1, height: 6, background: 'var(--bg-surface-3)', borderRadius: 3, overflow: 'hidden' }}>
                         <div style={{ height: '100%', width: `${pct}%`, background: isTop ? getTumorColor(cls) : '#CBD5E1', borderRadius: 3 }} />
                       </div>
@@ -721,19 +721,19 @@ const UploadArea = ({ onAnalysisComplete }) => {
           )}
 
           {/* Explainable AI - Grad-CAM Visualization Landscape */}
-          <div style={{ 
+          <div className="ua-gradcam-card" style={{ 
             background: 'var(--bg-surface)', 
             border: '1px solid var(--border)', 
             borderRadius: 16, 
             overflow: 'hidden',
             boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
           }}>
-            <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="ua-gradcam-header" style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>Explainable AI — Grad-CAM Visualization</h3>
-              <div style={{ display: 'flex', gap: 4, background: 'var(--bg-surface-2)', padding: 4, borderRadius: 8 }}>
+              <div className="ua-gradcam-tabs" style={{ display: 'flex', gap: 4, background: 'var(--bg-surface-2)', padding: 4, borderRadius: 8 }}>
                 {/* Functional Tabs */}
                 {['original', 'heatmap', 'overlay'].map((tab) => (
-                  <div key={tab} onClick={() => setActiveImageTab(tab)} style={{ 
+                  <div key={tab} className="ua-gradcam-tab" onClick={() => setActiveImageTab(tab)} style={{ 
                     padding: '4px 12px', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', textTransform: 'capitalize',
                     background: activeImageTab === tab ? '#fff' : 'transparent',
                     color: activeImageTab === tab ? '#3B82F6' : '#64748B',
@@ -746,7 +746,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
                 ))}
               </div>
             </div>
-            <div style={{ background: '#0F172A', padding: 24, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 300 }}>
+            <div className="ua-gradcam-body" style={{ background: '#0F172A', padding: 24, display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 300 }}>
               {activeImageTab === 'original' && previewUrl && (
                 <img 
                   src={previewUrl} 
@@ -787,7 +787,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
 
           {/* GenAI Explanation Card */}
           {prediction.explanation && (
-            <div style={{ 
+            <div className="ua-genai-card" style={{ 
               background: 'var(--bg-surface)', 
               border: '1px solid var(--border)', 
               borderRadius: 16, 
@@ -795,7 +795,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
               boxShadow: '0 4px 12px rgba(0,0,0,0.02)'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(59,130,246,0.1)', color: '#3B82F6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: 'rgba(59,130,246,0.1)', color: '#3B82F6', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Brain size={20} />
                 </div>
                 <div>
@@ -804,7 +804,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
                 </div>
               </div>
               
-              <div style={{ fontSize: '0.95rem', color: '#475569', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
+              <div className="ua-genai-text" style={{ fontSize: '0.95rem', color: '#475569', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
                 {prediction.explanation}
               </div>
               
@@ -823,7 +823,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
           )}
 
           {/* AI Chat Assistant Section */}
-          <div id="ai-assistant-section" style={{ 
+          <div id="ai-assistant-section" className="ua-chat-card" style={{ 
             background: 'var(--bg-surface)', 
             border: '1px solid var(--border)', 
             borderRadius: 16, 
@@ -831,14 +831,14 @@ const UploadArea = ({ onAnalysisComplete }) => {
             boxShadow: '0 4px 12px rgba(0,0,0,0.02)',
             marginTop: 8
           }}>
-            <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#3B82F6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div className="ua-chat-header" style={{ padding: '16px 24px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#3B82F6', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Brain size={18} />
               </div>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>AI Assistant</h3>
             </div>
             
-            <div style={{ height: 300, overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, background: '#F8FAFC' }}>
+            <div className="ua-chat-messages" style={{ height: 300, overflowY: 'auto', padding: 24, display: 'flex', flexDirection: 'column', gap: 16, background: '#F8FAFC' }}>
               {chatHistory.length === 0 ? (
                 <div style={{ textAlign: 'center', margin: 'auto', color: '#64748B' }}>
                   <MessageCircle size={32} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
@@ -854,7 +854,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
                 </div>
               ) : (
                 chatHistory.map((msg, i) => (
-                  <div key={i} style={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '80%' }}>
+                  <div key={i} className="ua-chat-msg" style={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '80%' }}>
                     <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94A3B8', marginBottom: 4, textAlign: msg.role === 'user' ? 'right' : 'left', padding: '0 4px' }}>
                       {msg.role === 'user' ? 'You' : 'AI Assistant'}
                     </div>
@@ -874,8 +874,9 @@ const UploadArea = ({ onAnalysisComplete }) => {
               )}
             </div>
             
-            <form onSubmit={handleChatSubmit} style={{ display: 'flex', padding: '16px 24px', background: '#fff', borderTop: '1px solid var(--border)', gap: 12 }}>
+            <form className="ua-chat-form" onSubmit={handleChatSubmit} style={{ display: 'flex', padding: '16px 24px', background: '#fff', borderTop: '1px solid var(--border)', gap: 12 }}>
               <input
+                className="ua-chat-input"
                 type="text"
                 value={chatInput}
                 onChange={e => setChatInput(e.target.value)}
@@ -883,7 +884,7 @@ const UploadArea = ({ onAnalysisComplete }) => {
                 style={{ flex: 1, padding: '12px 16px', border: '1px solid #E2E8F0', borderRadius: 12, fontSize: '0.9rem', outline: 'none', background: '#F8FAFC' }}
                 disabled={isChatting}
               />
-              <button type="submit" disabled={isChatting || !chatInput.trim()} className="btn btn-primary" style={{ padding: '0 24px', borderRadius: 12, fontWeight: 700 }}>
+              <button type="submit" disabled={isChatting || !chatInput.trim()} className="btn btn-primary ua-chat-send" style={{ padding: '0 24px', borderRadius: 12, fontWeight: 700 }}>
                 {isChatting ? 'Sending...' : 'Send'}
               </button>
             </form>
@@ -986,6 +987,113 @@ const UploadArea = ({ onAnalysisComplete }) => {
             padding: 24px 20px !important;
           }
           .upload-banner-img { right: -20% !important; }
+        }
+        @media (max-width: 768px) {
+          .ua-result-wrapper {
+            padding: 0 !important;
+            gap: 16px !important;
+            max-width: 100% !important;
+          }
+          .ua-result-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 14px;
+            padding-bottom: 14px !important;
+          }
+          .ua-result-title {
+            font-size: 1.45rem !important;
+          }
+          .ua-result-actions {
+            width: 100%;
+            flex-wrap: wrap;
+            gap: 8px !important;
+          }
+          .ua-result-actions .btn {
+            padding: 8px 12px !important;
+            font-size: 0.8rem !important;
+          }
+          .ua-prediction-card {
+            padding: 18px !important;
+            gap: 16px !important;
+            flex-direction: column;
+          }
+          .ua-prediction-col {
+            flex: 1 1 100% !important;
+            border-right: none !important;
+            padding-right: 0 !important;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 16px;
+          }
+          .ua-prediction-col-last {
+            flex: 1 1 100% !important;
+          }
+          .ua-prob-label {
+            width: 112px !important;
+            flex-shrink: 0;
+            font-size: 0.8rem;
+          }
+          .ua-gradcam-header {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 12px;
+            padding: 16px !important;
+          }
+          .ua-gradcam-header h3 {
+            font-size: 0.98rem !important;
+          }
+          .ua-gradcam-tabs {
+            width: 100%;
+            display: flex !important;
+            box-sizing: border-box;
+          }
+          .ua-gradcam-tab {
+            flex: 1;
+            text-align: center;
+            padding: 7px 8px !important;
+            font-size: 0.78rem !important;
+            white-space: nowrap;
+          }
+          .ua-gradcam-body {
+            padding: 16px !important;
+            min-height: 220px !important;
+          }
+          .ua-gradcam-body img {
+            max-width: 100%;
+            max-height: 300px !important;
+            width: auto;
+            height: auto;
+          }
+          .ua-genai-card {
+            padding: 18px !important;
+          }
+          .ua-genai-text {
+            overflow-wrap: anywhere;
+          }
+          .ua-chat-header {
+            padding: 14px 16px !important;
+          }
+          .ua-chat-messages {
+            padding: 14px !important;
+            height: 260px !important;
+          }
+          .ua-chat-msg {
+            max-width: 90% !important;
+          }
+          .ua-chat-form {
+            padding: 12px 14px !important;
+            gap: 8px !important;
+          }
+          .ua-chat-input {
+            min-width: 0 !important;
+            width: 100%;
+            padding: 10px 12px !important;
+            font-size: 0.875rem !important;
+          }
+          .ua-chat-send {
+            padding: 0 16px !important;
+            flex-shrink: 0;
+            font-size: 0.85rem !important;
+          }
         }
       `}</style>
     </div>

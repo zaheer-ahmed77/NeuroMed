@@ -314,7 +314,7 @@ const Dashboard = ({ onLogout, navigate }) => {
         <Header onLogout={onLogout} setActiveTab={handleTabChange} sidebarOpen={sidebarOpen}
           setSidebarOpen={setSidebarOpen} activeTab={activeTab} />
 
-        <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', padding: '0 0 100px 0', position: 'relative', zIndex: 100 }}>
+        <div ref={scrollRef} className="dash-scroll-area" style={{ flex: 1, overflowY: 'auto', padding: '0 0 100px 0', position: 'relative', zIndex: 100 }}>
 
           {/* ═══════ OVERVIEW TAB ═══════ */}
           {activeTab === 'overview' && (
@@ -394,7 +394,7 @@ const Dashboard = ({ onLogout, navigate }) => {
 
           {/* ── Tab: MRI Analysis (Analyzer) ── */}
           {activeTab === 'analyzer' && (
-            <div style={{ padding: '20px 24px 0' }}>
+            <div className="dash-tab-panel">
               <UploadArea onAnalysisComplete={handleAnalysisComplete} />
             </div>
           )}

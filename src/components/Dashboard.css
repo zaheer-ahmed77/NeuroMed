@@ -433,6 +433,7 @@
 }
 
 /* ── Mobile ── */
+.dash-tab-panel { padding: 20px 24px 0; }
 .sidebar-desktop { display: flex; }
 .mobile-hamburger-btn { display: none !important; }
 .mobile-bottom-bar { display: none !important; }
@@ -540,8 +541,18 @@
   }
 
   /* Content area mobile */
+  .dash-scroll-area {
+    overflow-x: hidden !important;
+  }
+
+  .dash-tab-panel {
+    padding: 8px 0 0;
+  }
+
   .content-area {
-    padding: 16px;
+    padding: 14px;
+    width: 100%;
+    overflow-x: hidden;
     align-items: flex-start;
     justify-content: flex-start;
     flex-direction: column;
