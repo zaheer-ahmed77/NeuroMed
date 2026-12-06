@@ -626,10 +626,8 @@ const AuthForm = ({ onLogin }) => {
             RIGHT PANEL — Exact Card Design
         ═══════════════════════════════════ */}
         <div className="auth-right-panel" style={{
-          flex: '0 0 520px',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          position: 'relative', zIndex: 10,
-          padding: 40
+          position: 'relative', zIndex: 10
         }}>
           <div style={{ 
             width: '100%', maxWidth: 440, background: '#FFFFFF', 
@@ -637,7 +635,7 @@ const AuthForm = ({ onLogin }) => {
             overflow: 'hidden', display: 'flex', flexDirection: 'column'
           }}>
             
-            <div className="auth-card-inner" style={{ padding: '36px 40px 20px 40px' }}>
+            <div className="auth-card-inner">
               {/* Mobile Logo */}
               <div className="auth-mobile-logo" style={{ display: 'none', justifyContent: 'center', marginBottom: 32 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -929,9 +927,11 @@ const AuthForm = ({ onLogin }) => {
         .auth-right-panel {
           flex: 0 0 520px;
           padding: 40px;
+          box-sizing: border-box;
         }
         .auth-card-inner {
           padding: 36px 40px 20px 40px;
+          box-sizing: border-box;
         }
         @media (min-width: 992px) {
           .auth-left-panel { display: flex !important; }
@@ -945,14 +945,27 @@ const AuthForm = ({ onLogin }) => {
         @media (max-width: 991px) {
           .auth-mobile-logo { display: flex !important; }
           .auth-doctor-img { display: none !important; }
+          .auth-right-panel {
+            flex: 1 1 100%;
+            width: 100%;
+            max-width: 100%;
+          }
         }
         @media (max-width: 600px) {
           .auth-right-panel {
             flex: 1 1 100%;
-            padding: 20px;
+            width: 100%;
+            max-width: 100%;
+            padding: 20px 16px;
           }
           .auth-card-inner {
-            padding: 28px 24px 20px 24px;
+            padding: 28px 20px 20px 20px;
+          }
+        }
+        @media (max-width: 600px) and (max-height: 740px) {
+          .auth-right-panel {
+            padding-top: 68px;
+            padding-bottom: 24px;
           }
         }
         .animate-spin { animation: spin 1s linear infinite; }
